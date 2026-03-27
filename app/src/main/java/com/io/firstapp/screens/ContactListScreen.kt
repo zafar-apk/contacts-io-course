@@ -2,6 +2,7 @@ package com.io.firstapp.screens
 
 import android.Manifest
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -19,9 +22,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -37,6 +43,7 @@ import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import com.google.accompanist.permissions.shouldShowRationale
 import com.io.firstapp.ContactStorage
+import com.io.firstapp.loadContacts
 import com.io.firstapp.model.Contact
 import com.io.firstapp.ui.theme.Typography
 
@@ -46,25 +53,32 @@ fun ContactListScreen(
     onContactClick: (Contact) -> Unit,
     onAddContact: () -> Unit
 ) {
+    val context = LocalContext.current
+
+    Log.d("test777", "ContactListScreen: test")
 
     val contactsPermissionState = rememberPermissionState(
-        permission = Manifest.permission.READ_CONTACTS
+        permission = Manifest.permission.READ_CONTACTS,
+        onPermissionResult = { result ->
+            if (result) {
+                Toast.makeText(context, "Согласие", Toast.LENGTH_SHORT).show()
+                val systemContacts = loadContacts(context).map {
+                    Contact(
+                        id = ContactStorage.getId(),
+                        name = it.name,
+                        phone = it.phone,
+                        email = "",
+                        address = ""
+                    )
+                }
+                ContactStorage.contacts.addAll(systemContacts)
+                // Согласие
+            } else {
+                Toast.makeText(context, "Отказ", Toast.LENGTH_SHORT).show()
+                // Отказ
+            }
+        }
     )
-
-    when {
-        contactsPermissionState.status.isGranted -> {
-            // Согласие
-        }
-        contactsPermissionState.status.shouldShowRationale -> {
-            // Нужно открыть настройки
-        }
-        else -> {
-            // Отказ
-        }
-    }
-}
-
-
 
     var searchValue: String by remember {
         mutableStateOf("")
@@ -74,6 +88,10 @@ fun ContactListScreen(
     }
     var toDeleteContact: Int? by remember {
         mutableStateOf(null)
+    }
+    LaunchedEffect(true) {
+        Log.d("test777", "ContactListScreen: LAUNCH")
+        contactsPermissionState.launchPermissionRequest()
     }
     Scaffold(
         floatingActionButton = {
@@ -85,7 +103,7 @@ fun ContactListScreen(
             }
         }
     ) { paddingValues ->
-        Column(modifier = Modifier.padding(paddingValues)) {
+        Column(modifier = Modifier.padding(paddingValues).verticalScroll(rememberScrollState())) {
             TextField(
                 modifier = Modifier.fillMaxWidth(),
                 value = searchValue,

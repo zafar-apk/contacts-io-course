@@ -1,13 +1,14 @@
 package com.io.firstapp
 
 import androidx.collection.mutableObjectListOf
+import androidx.compose.runtime.mutableStateListOf
 import com.io.firstapp.model.Contact
 
 object ContactStorage {
 
     private var ids = 2
 
-    val contacts = mutableObjectListOf<Contact>(
+    val contacts = mutableStateListOf<Contact>(
          Contact(
             id = 1,
             name = "John Doe",
